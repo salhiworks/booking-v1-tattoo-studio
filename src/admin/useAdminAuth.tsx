@@ -84,10 +84,14 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
       }
     })();
 
-    const { data: sub } = supabase.auth.onAuthStateChange(async (_event, s) => {
-      if (!alive) return;
-      // Don't flash loading on token refresh — just re-evaluate
-      await evaluateSession(s);
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
+      // Supabase: never await another Supabase call inside this callback (it can
+      // deadlock the client, e.g. "Verifying access" forever). Run it right after.
+      setTimeout(async () => {
+        if (!alive) return;
+        // Don't flash loading on token refresh — just re-evaluate
+        await evaluateSession(s);
+      }, 0);
     });
 
     return () => {
