@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import type { BlockedDate } from '../../lib/types';
-import { safeFormat, toDateString } from '../../lib/format';
+import { safeFormat } from '../../lib/format';
+import { useBusinessToday } from '../../lib/useBusinessToday';
 
 export default function BlockedPage() {
   const [items, setItems] = useState<BlockedDate[]>([]);
   const [loading, setLoading] = useState(true);
-  const [date, setDate] = useState(toDateString(new Date()));
+  const today = useBusinessToday();
+  const [date, setDate] = useState(today);
   const [reason, setReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -24,6 +26,11 @@ export default function BlockedPage() {
   useEffect(() => {
     load();
   }, []);
+
+  // Default to the studio's today once its time zone is known.
+  useEffect(() => {
+    setDate(today);
+  }, [today]);
 
   async function add() {
     setSubmitting(true);

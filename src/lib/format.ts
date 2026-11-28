@@ -1,4 +1,5 @@
 import { format } from 'date-fns';
+import { parseDateKey } from './businessTime';
 
 export function formatPrice(price: number | null | undefined): string {
   if (price === null || price === undefined) return '—';
@@ -21,7 +22,13 @@ export function formatDuration(minutes: number): string {
 
 export function safeFormat(value: Date | string | null | undefined, fmt: string): string {
   if (!value) return '';
-  const date = value instanceof Date ? value : new Date(value);
+  // A YYYY-MM-DD calendar date is a local day (new Date('YYYY-MM-DD') would be UTC).
+  const date =
+    value instanceof Date
+      ? value
+      : /^\d{4}-\d{2}-\d{2}$/.test(value)
+      ? parseDateKey(value)
+      : new Date(value);
   if (!(date instanceof Date) || Number.isNaN(date.getTime())) return '';
   return format(date, fmt);
 }

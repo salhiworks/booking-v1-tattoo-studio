@@ -5,17 +5,23 @@ import type { BusinessSettings } from './types';
 export function useBusinessSettings() {
   const [settings, setSettings] = useState<BusinessSettings | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let alive = true;
+    setError(false);
     (async () => {
       try {
-        const { data } = await supabase
+        const { data, error: e } = await supabase
           .from('business_settings')
           .select('*')
           .limit(1)
           .maybeSingle();
-        if (alive) setSettings((data as BusinessSettings) ?? null);
+        if (alive) {
+          setError(!!e);
+          setSettings((data as BusinessSettings) ?? null);
+        }
       } finally {
         if (alive) setLoading(false);
       }
@@ -23,7 +29,9 @@ export function useBusinessSettings() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [reloadKey]);
 
-  return { settings, loading };
+  const reload = () => setReloadKey((k) => k + 1);
+
+  return { settings, loading, error, reload };
 }

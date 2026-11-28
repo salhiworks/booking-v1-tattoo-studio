@@ -10,7 +10,7 @@ import { useBusinessSettings } from '../lib/useBusinessSettings';
 import type { Service } from '../lib/types';
 
 export default function Home() {
-  const { settings } = useBusinessSettings();
+  const { settings, error: settingsError, reload: reloadSettings } = useBusinessSettings();
   const [pendingService, setPendingService] = useState<Service | null>(null);
 
   return (
@@ -24,6 +24,8 @@ export default function Home() {
           initialService={pendingService}
           onConsumeInitial={() => setPendingService(null)}
           settings={settings}
+          settingsError={settingsError}
+          onRetrySettings={reloadSettings}
         />
       </main>
       <Footer settings={settings} />

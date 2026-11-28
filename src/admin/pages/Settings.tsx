@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import type { BusinessSettings } from '../../lib/types';
+import { DEFAULT_TIME_ZONE, timeZoneOptions } from '../../lib/businessTime';
 
 type Draft = {
   id?: string;
@@ -20,7 +21,7 @@ const empty: Draft = {
   business_address: '',
   slot_interval_minutes: 30,
   booking_notice_hours: 24,
-  time_zone: '',
+  time_zone: DEFAULT_TIME_ZONE,
 };
 
 export default function SettingsPage() {
@@ -47,7 +48,7 @@ export default function SettingsPage() {
           business_address: s.business_address ?? '',
           slot_interval_minutes: s.slot_interval_minutes ?? 30,
           booking_notice_hours: s.booking_notice_hours ?? 24,
-          time_zone: s.time_zone ?? '',
+          time_zone: s.time_zone ?? DEFAULT_TIME_ZONE,
         });
       }
       setLoading(false);
@@ -66,7 +67,7 @@ export default function SettingsPage() {
         business_address: draft.business_address.trim() || null,
         slot_interval_minutes: Number(draft.slot_interval_minutes) || 30,
         booking_notice_hours: Number(draft.booking_notice_hours) || 0,
-        time_zone: draft.time_zone.trim() || 'America/New_York',
+        time_zone: draft.time_zone,
       };
       if (draft.id) {
         const { error: e } = await supabase
@@ -203,15 +204,20 @@ export default function SettingsPage() {
                 </p>
               </div>
               <div>
-                <label className="label">Time zone</label>
-                <input
+                <label className="label">Time Zone</label>
+                <select
                   className="input"
                   value={draft.time_zone}
                   onChange={(e) => setDraft({ ...draft, time_zone: e.target.value })}
-                  placeholder="America/New_York"
-                />
+                >
+                  {timeZoneOptions(draft.time_zone).map((tz) => (
+                    <option key={tz} value={tz}>
+                      {tz}
+                    </option>
+                  ))}
+                </select>
                 <p className="text-[12px] text-ink-500 mt-1.5">
-                  IANA time zone, e.g. America/New_York
+                  Bookings, availability and booking notice use this time zone.
                 </p>
               </div>
             </div>

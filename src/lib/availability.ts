@@ -8,7 +8,6 @@ import type {
   Slot,
 } from './types';
 import { toDateString } from './format';
-import { businessNow } from './businessTime';
 
 type GenerateArgs = {
   date: Date;
@@ -18,7 +17,8 @@ type GenerateArgs = {
   // Busy times from get_booked_slots (pending and confirmed bookings only).
   appointments: Pick<Appointment, 'appointment_date' | 'start_time' | 'end_time'>[];
   settings: BusinessSettings | null;
-  now?: Date;
+  // The business's wall-clock "now" (businessNow(timeZone)).
+  now: Date;
 };
 
 function parseTimeOnDate(date: Date, time: string): Date {
@@ -39,7 +39,7 @@ export function generateSlots(args: GenerateArgs): Slot[] {
     blockedDates,
     appointments,
     settings,
-    now = businessNow(settings?.time_zone),
+    now,
   } = args;
 
   if (!service || !service.duration_minutes) return [];

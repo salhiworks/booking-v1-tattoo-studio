@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { addDays, isSameDay } from 'date-fns';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
-import { businessNow } from '../../lib/businessTime';
+import { businessNow, businessToday, resolveTimeZone } from '../../lib/businessTime';
 import type {
   BlockedDate,
   BusinessHours,
@@ -25,11 +25,28 @@ type Props = {
   initialService?: Service | null;
   onConsumeInitial?: () => void;
   settings: BusinessSettings | null;
+  settingsError?: boolean;
+  onRetrySettings?: () => void;
 };
+
+const SETUP_TITLE = "Online booking isn't set up yet.";
+const SETUP_SQL = 'Site owner: run the Full Setup SQL from the guide in the Supabase SQL Editor.';
+const SETUP_TIME_ZONE = 'Site owner: choose your business time zone in the dashboard Settings.';
+const LOAD_FAILED = "We couldn't load the available times. Please try again.";
+
+type BookingNotice = { title: string; detail?: string; retry?: boolean };
 
 type Step = 1 | 2 | 3 | 4;
 
-export function Booking({ initialService, onConsumeInitial, settings }: Props) {
+export function Booking({
+  initialService,
+  onConsumeInitial,
+  settings,
+  settingsError,
+  onRetrySettings,
+}: Props) {
+  // The studio's time zone (null: the settings row has a missing or invalid time_zone).
+  const timeZone = resolveTimeZone(settings);
   const [step, setStep] = useState<Step>(1);
   const [services, setServices] = useState<Service[]>([]);
   const [businessHours, setBusinessHours] = useState<BusinessHours[]>([]);
@@ -48,8 +65,12 @@ export function Booking({ initialService, onConsumeInitial, settings }: Props) {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+
   // load shared data
   useEffect(() => {
+    setLoadError(false);
     (async () => {
       const [s, h, b] = await Promise.all([
         supabase
@@ -60,11 +81,16 @@ export function Booking({ initialService, onConsumeInitial, settings }: Props) {
         supabase.from('business_hours').select('*').order('weekday'),
         supabase.from('blocked_dates').select('*'),
       ]);
+      if (import.meta.env.PROD && (s.error || h.error || b.error)) {
+        // Production never shows an empty or made-up catalog: offer "try again".
+        setLoadError(true);
+        return;
+      }
       setServices((s.data as Service[]) ?? []);
       setBusinessHours((h.data as BusinessHours[]) ?? []);
       setBlockedDates((b.data as BlockedDate[]) ?? []);
     })();
-  }, []);
+  }, [reloadKey]);
 
   // accept initialService from outside (e.g., clicking Book on a service card)
   useEffect(() => {
@@ -83,8 +109,13 @@ export function Booking({ initialService, onConsumeInitial, settings }: Props) {
     Array<{ appointment_date: string; start_time: string; end_time: string }>
   >([]);
   const [slotsVersion, setSlotsVersion] = useState(0);
+  // The date whose busy times are loaded, and why they could not be loaded.
+  const [busyDate, setBusyDate] = useState<string | null>(null);
+  const [busyError, setBusyError] = useState<'missing' | 'failed' | null>(null);
 
   useEffect(() => {
+    setBusyDate(null);
+    setBusyError(null);
     if (!date || !isSupabaseConfigured) {
       setDayAppointments([]);
       return;
@@ -98,11 +129,12 @@ export function Booking({ initialService, onConsumeInitial, settings }: Props) {
       });
       if (cancelled) return;
       if (error) {
-        // The database still refuses overlaps, so continue with no busy times.
-        console.warn('Could not load booked times:', error);
+        // Never "all times free": a missing function means older SQL, anything else is a retry.
         setDayAppointments([]);
+        setBusyError(error.code === 'PGRST202' || error.code === '42883' ? 'missing' : 'failed');
         return;
       }
+      setBusyDate(dateKey);
       setDayAppointments(
         (data as Array<{
           appointment_date: string;
@@ -116,8 +148,23 @@ export function Booking({ initialService, onConsumeInitial, settings }: Props) {
     };
   }, [date, slotsVersion]);
 
+  // Shown instead of the time slots when booking cannot work yet (no time slots in that state).
+  const notice: BookingNotice | null =
+    timeZone === null
+      ? {
+          title: SETUP_TITLE,
+          detail: settings?.time_zone === undefined ? SETUP_SQL : SETUP_TIME_ZONE,
+        }
+      : busyError === 'missing'
+      ? { title: SETUP_TITLE, detail: SETUP_SQL }
+      : busyError === 'failed'
+      ? { title: LOAD_FAILED, retry: true }
+      : null;
+
+  const loadingBusy = !!date && isSupabaseConfigured && !busyError && busyDate !== toDateString(date);
+
   const slots: Slot[] = useMemo(() => {
-    if (!date || !service) return [];
+    if (!date || !service || !timeZone || busyError || loadingBusy) return [];
     return generateSlots({
       date,
       service,
@@ -125,13 +172,20 @@ export function Booking({ initialService, onConsumeInitial, settings }: Props) {
       blockedDates,
       appointments: dayAppointments,
       settings,
+      now: businessNow(timeZone),
     });
-  }, [date, service, businessHours, blockedDates, dayAppointments, settings]);
+  }, [date, service, businessHours, blockedDates, dayAppointments, settings, timeZone, busyError, loadingBusy]);
 
   const upcomingDays = useMemo(
-    () => buildDayStrip(28, businessHours, blockedDates, settings?.time_zone),
-    [businessHours, blockedDates, settings?.time_zone]
+    () => (timeZone ? buildDayStrip(28, businessHours, blockedDates, timeZone) : []),
+    [businessHours, blockedDates, timeZone]
   );
+
+  const loadFailed = loadError || (import.meta.env.PROD && !!settingsError);
+  const retryLoad = () => {
+    if (loadError) setReloadKey((k) => k + 1);
+    if (settingsError) onRetrySettings?.();
+  };
 
   const canSubmit =
     !!service &&
@@ -202,7 +256,15 @@ export function Booking({ initialService, onConsumeInitial, settings }: Props) {
               <Stepper step={step} />
 
               <div className="p-6 md:p-10">
-                {step === 1 && (
+                {loadFailed && (
+                  <div className="py-12 text-center">
+                    <p className="font-display text-xl text-ink-700">{LOAD_FAILED}</p>
+                    <button onClick={retryLoad} className="btn-secondary mt-6">
+                      Try again
+                    </button>
+                  </div>
+                )}
+                {!loadFailed && step === 1 && (
                   <StepService
                     services={services}
                     selected={service}
@@ -212,7 +274,7 @@ export function Booking({ initialService, onConsumeInitial, settings }: Props) {
                     }}
                   />
                 )}
-                {step === 2 && service && (
+                {!loadFailed && step === 2 && service && (
                   <StepDateTime
                     service={service}
                     date={date}
@@ -224,6 +286,9 @@ export function Booking({ initialService, onConsumeInitial, settings }: Props) {
                     setSlot={setSlot}
                     upcomingDays={upcomingDays}
                     slots={slots}
+                    notice={notice}
+                    loadingSlots={loadingBusy}
+                    onRetry={() => setSlotsVersion((v) => v + 1)}
                     error={submitError}
                     onBack={() => setStep(1)}
                     onContinue={() => {
@@ -232,7 +297,7 @@ export function Booking({ initialService, onConsumeInitial, settings }: Props) {
                     }}
                   />
                 )}
-                {step === 3 && service && slot && (
+                {!loadFailed && step === 3 && service && slot && (
                   <StepDetails
                     form={form}
                     setForm={setForm}
@@ -408,12 +473,11 @@ function buildDayStrip(
   count: number,
   hours: BusinessHours[],
   blocked: BlockedDate[],
-  timeZone?: string
+  timeZone: string
 ): DayCell[] {
   const out: DayCell[] = [];
   const blockedSet = new Set(blocked.map((b) => b.blocked_date));
-  const today = businessNow(timeZone);
-  today.setHours(0, 0, 0, 0);
+  const today = businessToday(timeZone);
   for (let i = 0; i < count; i++) {
     const d = addDays(today, i);
     const weekday = d.getDay();
@@ -433,6 +497,9 @@ function StepDateTime({
   setSlot,
   upcomingDays,
   slots,
+  notice,
+  loadingSlots,
+  onRetry,
   error,
   onBack,
   onContinue,
@@ -444,6 +511,9 @@ function StepDateTime({
   setSlot: (s: Slot) => void;
   upcomingDays: DayCell[];
   slots: Slot[];
+  notice: BookingNotice | null;
+  loadingSlots: boolean;
+  onRetry: () => void;
   error: string | null;
   onBack: () => void;
   onContinue: () => void;
@@ -497,9 +567,23 @@ function StepDateTime({
         <h4 className="text-[12px] tracking-widest-2 uppercase text-ink-500 mb-3">
           Available times
         </h4>
-        {!date ? (
+        {notice ? (
+          <div className="rounded-xl border-2 border-dashed border-ink-900/10 p-8 text-center text-sm text-ink-500">
+            <p className="font-medium text-ink-900">{notice.title}</p>
+            {notice.detail && <p className="mt-1 text-xs">{notice.detail}</p>}
+            {notice.retry && (
+              <button onClick={onRetry} className="btn-secondary mt-4">
+                Try again
+              </button>
+            )}
+          </div>
+        ) : !date ? (
           <div className="rounded-xl border-2 border-dashed border-ink-900/10 p-8 text-center text-sm text-ink-500">
             Select a date to view available time slots.
+          </div>
+        ) : loadingSlots ? (
+          <div className="rounded-xl border-2 border-dashed border-ink-900/10 p-8 text-center text-sm text-ink-500">
+            Loading available times…
           </div>
         ) : slots.length === 0 ? (
           <div className="rounded-xl border-2 border-dashed border-ink-900/10 p-8 text-center text-sm text-ink-500">

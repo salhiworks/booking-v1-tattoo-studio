@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import type { Appointment, AppointmentWithService, Service } from '../../lib/types';
-import { formatTime24To12, safeFormat, toDateString } from '../../lib/format';
+import { formatTime24To12, safeFormat } from '../../lib/format';
+import { useBusinessToday } from '../../lib/useBusinessToday';
 
 type Stats = {
   upcoming: number;
@@ -19,12 +20,11 @@ export default function Overview() {
   });
   const [upcoming, setUpcoming] = useState<AppointmentWithService[]>([]);
   const [loading, setLoading] = useState(true);
+  const today = useBusinessToday();
 
   useEffect(() => {
     let alive = true;
     (async () => {
-      const today = toDateString(new Date());
-
       const [aRes, sRes] = await Promise.all([
         supabase
           .from('appointments')
@@ -61,7 +61,7 @@ export default function Overview() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [today]);
 
   return (
     <div className="space-y-8">
@@ -71,7 +71,7 @@ export default function Overview() {
           <h1 className="display-md">Studio at a glance</h1>
         </div>
         <p className="text-sm text-ink-500">
-          {safeFormat(new Date(), 'EEEE, MMMM d, yyyy')}
+          {safeFormat(today, 'EEEE, MMMM d, yyyy')}
         </p>
       </div>
 
