@@ -13,7 +13,7 @@ export function Footer({ settings }: Props) {
     <footer id="footer" className="relative bg-ink-950 text-bone-50">
       <div className="absolute inset-0 grain opacity-20" />
       <div className="container-page relative pt-20 pb-10">
-        <div className="grid grid-cols-12 gap-10 pb-14 border-b border-bone-50/10">
+        <div className="grid grid-cols-12 gap-y-10 gap-x-4 md:gap-x-10 pb-14 border-b border-bone-50/10">
           <div className="col-span-12 md:col-span-5">
             <div className="flex items-center gap-3">
               <span className="h-9 w-9 rounded-full bg-bone-50 grid place-items-center text-ink-900 text-xs font-display font-semibold">
