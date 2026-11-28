@@ -8,13 +8,15 @@ import type {
   Slot,
 } from './types';
 import { toDateString } from './format';
+import { businessNow } from './businessTime';
 
 type GenerateArgs = {
   date: Date;
   service: Service;
   businessHours: BusinessHours[];
   blockedDates: BlockedDate[];
-  appointments: Pick<Appointment, 'appointment_date' | 'start_time' | 'end_time' | 'status'>[];
+  // Busy times from get_booked_slots (pending and confirmed bookings only).
+  appointments: Pick<Appointment, 'appointment_date' | 'start_time' | 'end_time'>[];
   settings: BusinessSettings | null;
   now?: Date;
 };
@@ -37,7 +39,7 @@ export function generateSlots(args: GenerateArgs): Slot[] {
     blockedDates,
     appointments,
     settings,
-    now = new Date(),
+    now = businessNow(settings?.time_zone),
   } = args;
 
   if (!service || !service.duration_minutes) return [];
@@ -57,7 +59,7 @@ export function generateSlots(args: GenerateArgs): Slot[] {
   const dayEnd = parseTimeOnDate(date, day.end_time);
 
   const existing = appointments
-    .filter((a) => a.appointment_date === dateKey && a.status !== 'cancelled')
+    .filter((a) => a.appointment_date === dateKey)
     .map((a) => ({
       start: parseTimeOnDate(date, a.start_time),
       end: parseTimeOnDate(date, a.end_time),

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { addDays, isSameDay } from 'date-fns';
-import { supabase } from '../../lib/supabase';
+import { isSupabaseConfigured, supabase } from '../../lib/supabase';
+import { businessNow } from '../../lib/businessTime';
 import type {
   BlockedDate,
   BusinessHours,
@@ -77,32 +78,43 @@ export function Booking({ initialService, onConsumeInitial, settings }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialService]);
 
-  // load existing appointments for the selected date to compute availability
+  // load busy times for the selected date (get_booked_slots: no personal data)
   const [dayAppointments, setDayAppointments] = useState<
-    Array<{ appointment_date: string; start_time: string; end_time: string; status: string }>
+    Array<{ appointment_date: string; start_time: string; end_time: string }>
   >([]);
+  const [slotsVersion, setSlotsVersion] = useState(0);
 
   useEffect(() => {
-    if (!date) {
+    if (!date || !isSupabaseConfigured) {
       setDayAppointments([]);
       return;
     }
     const dateKey = toDateString(date);
+    let cancelled = false;
     (async () => {
-      const { data } = await supabase
-        .from('appointments')
-        .select('appointment_date,start_time,end_time,status')
-        .eq('appointment_date', dateKey);
+      const { data, error } = await supabase.rpc('get_booked_slots', {
+        p_from: dateKey,
+        p_to: dateKey,
+      });
+      if (cancelled) return;
+      if (error) {
+        // The database still refuses overlaps, so continue with no busy times.
+        console.warn('Could not load booked times:', error);
+        setDayAppointments([]);
+        return;
+      }
       setDayAppointments(
         (data as Array<{
           appointment_date: string;
           start_time: string;
           end_time: string;
-          status: string;
         }>) ?? []
       );
     })();
-  }, [date]);
+    return () => {
+      cancelled = true;
+    };
+  }, [date, slotsVersion]);
 
   const slots: Slot[] = useMemo(() => {
     if (!date || !service) return [];
@@ -111,15 +123,15 @@ export function Booking({ initialService, onConsumeInitial, settings }: Props) {
       service,
       businessHours,
       blockedDates,
-      appointments: dayAppointments as never,
+      appointments: dayAppointments,
       settings,
     });
   }, [date, service, businessHours, blockedDates, dayAppointments, settings]);
 
-  const upcomingDays = useMemo(() => buildDayStrip(28, businessHours, blockedDates), [
-    businessHours,
-    blockedDates,
-  ]);
+  const upcomingDays = useMemo(
+    () => buildDayStrip(28, businessHours, blockedDates, settings?.time_zone),
+    [businessHours, blockedDates, settings?.time_zone]
+  );
 
   const canSubmit =
     !!service &&
@@ -146,7 +158,18 @@ export function Booking({ initialService, onConsumeInitial, settings }: Props) {
         notes: form.notes.trim() || null,
       };
       const { error } = await supabase.from('appointments').insert(payload);
-      if (error) throw error;
+      if (error) {
+        if (error.code === '23P01') {
+          // Someone else just took this time: refresh busy times, back to time selection, keep the form.
+          setSlot(null);
+          setSlotsVersion((v) => v + 1);
+          setStep(2);
+          setSubmitError(error.message || 'That time was just booked. Please choose another time.');
+          return;
+        }
+        setSubmitError(error.message || 'Something went wrong. Please try again.');
+        return;
+      }
       setStep(4);
       window.scrollTo({ top: document.getElementById('booking')?.offsetTop ?? 0, behavior: 'smooth' });
     } catch (err) {
@@ -201,8 +224,12 @@ export function Booking({ initialService, onConsumeInitial, settings }: Props) {
                     setSlot={setSlot}
                     upcomingDays={upcomingDays}
                     slots={slots}
+                    error={submitError}
                     onBack={() => setStep(1)}
-                    onContinue={() => setStep(3)}
+                    onContinue={() => {
+                      setSubmitError(null);
+                      setStep(3);
+                    }}
                   />
                 )}
                 {step === 3 && service && slot && (
@@ -380,11 +407,12 @@ type DayCell = { date: Date; available: boolean };
 function buildDayStrip(
   count: number,
   hours: BusinessHours[],
-  blocked: BlockedDate[]
+  blocked: BlockedDate[],
+  timeZone?: string
 ): DayCell[] {
   const out: DayCell[] = [];
   const blockedSet = new Set(blocked.map((b) => b.blocked_date));
-  const today = new Date();
+  const today = businessNow(timeZone);
   today.setHours(0, 0, 0, 0);
   for (let i = 0; i < count; i++) {
     const d = addDays(today, i);
@@ -405,6 +433,7 @@ function StepDateTime({
   setSlot,
   upcomingDays,
   slots,
+  error,
   onBack,
   onContinue,
 }: {
@@ -415,6 +444,7 @@ function StepDateTime({
   setSlot: (s: Slot) => void;
   upcomingDays: DayCell[];
   slots: Slot[];
+  error: string | null;
   onBack: () => void;
   onContinue: () => void;
 }) {
@@ -496,6 +526,12 @@ function StepDateTime({
           </div>
         )}
       </div>
+
+      {error && (
+        <div className="mt-6 rounded-lg border border-accent-rust/30 bg-accent-rust/5 px-4 py-3 text-sm text-accent-rust">
+          {error}
+        </div>
+      )}
 
       <div className="mt-10 flex items-center justify-between">
         <button onClick={onBack} className="btn-secondary">

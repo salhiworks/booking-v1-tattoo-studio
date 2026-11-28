@@ -10,6 +10,7 @@ type Draft = {
   business_address: string;
   slot_interval_minutes: number;
   booking_notice_hours: number;
+  time_zone: string;
 };
 
 const empty: Draft = {
@@ -19,6 +20,7 @@ const empty: Draft = {
   business_address: '',
   slot_interval_minutes: 30,
   booking_notice_hours: 24,
+  time_zone: '',
 };
 
 export default function SettingsPage() {
@@ -45,6 +47,7 @@ export default function SettingsPage() {
           business_address: s.business_address ?? '',
           slot_interval_minutes: s.slot_interval_minutes ?? 30,
           booking_notice_hours: s.booking_notice_hours ?? 24,
+          time_zone: s.time_zone ?? '',
         });
       }
       setLoading(false);
@@ -63,6 +66,7 @@ export default function SettingsPage() {
         business_address: draft.business_address.trim() || null,
         slot_interval_minutes: Number(draft.slot_interval_minutes) || 30,
         booking_notice_hours: Number(draft.booking_notice_hours) || 0,
+        time_zone: draft.time_zone.trim() || 'America/New_York',
       };
       if (draft.id) {
         const { error: e } = await supabase
@@ -196,6 +200,18 @@ export default function SettingsPage() {
                 />
                 <p className="text-[12px] text-ink-500 mt-1.5">
                   Minimum hours of advance notice required to book.
+                </p>
+              </div>
+              <div>
+                <label className="label">Time zone</label>
+                <input
+                  className="input"
+                  value={draft.time_zone}
+                  onChange={(e) => setDraft({ ...draft, time_zone: e.target.value })}
+                  placeholder="America/New_York"
+                />
+                <p className="text-[12px] text-ink-500 mt-1.5">
+                  IANA time zone, e.g. America/New_York
                 </p>
               </div>
             </div>

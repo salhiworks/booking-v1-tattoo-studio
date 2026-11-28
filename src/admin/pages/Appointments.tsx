@@ -48,6 +48,7 @@ export default function Appointments() {
   }, [items, filter, search]);
 
   async function setStatus(id: string, status: AppointmentStatus) {
+    const previous = items.find((a) => a.id === id)?.status;
     setItems((prev) => prev.map((a) => (a.id === id ? { ...a, status } : a)));
     setSelected((prev) => (prev && prev.id === id ? { ...prev, status } : prev));
     const { error } = await supabase
@@ -57,6 +58,15 @@ export default function Appointments() {
     if (error) {
       // eslint-disable-next-line no-console
       console.error(error);
+      if (previous) {
+        setItems((prev) => prev.map((a) => (a.id === id ? { ...a, status: previous } : a)));
+        setSelected((prev) => (prev && prev.id === id ? { ...prev, status: previous } : prev));
+      }
+      alert(
+        error.code === '23P01'
+          ? 'This time overlaps another booking.'
+          : error.message || 'Could not update the status. Please try again.'
+      );
       load();
     }
   }

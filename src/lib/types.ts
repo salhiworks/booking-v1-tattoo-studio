@@ -55,6 +55,7 @@ export type BusinessSettings = {
   business_address: string | null;
   slot_interval_minutes: number;
   booking_notice_hours: number;
+  time_zone?: string;
   created_at: string;
 };
 
