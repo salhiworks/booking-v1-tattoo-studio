@@ -76,8 +76,9 @@ export default function AdminLogin() {
 
           <div className="mt-8 space-y-5">
             <div>
-              <label className="label">Email</label>
+              <label htmlFor="login-email" className="label">Email</label>
               <input
+                id="login-email"
                 type="email"
                 required
                 className="input"
@@ -88,8 +89,9 @@ export default function AdminLogin() {
               />
             </div>
             <div>
-              <label className="label">Password</label>
+              <label htmlFor="login-password" className="label">Password</label>
               <input
+                id="login-password"
                 type="password"
                 required
                 className="input"
@@ -102,7 +104,7 @@ export default function AdminLogin() {
           </div>
 
           {error && (
-            <div className="mt-5 rounded-lg border border-accent-rust/30 bg-accent-rust/5 px-4 py-3 text-sm text-accent-rust">
+            <div role="alert" className="mt-5 rounded-lg border border-accent-rust/30 bg-accent-rust/5 px-4 py-3 text-sm text-accent-rust">
               {error}
             </div>
           )}

@@ -5,12 +5,13 @@ import type { BusinessSettings } from './types';
 export function useBusinessSettings() {
   const [settings, setSettings] = useState<BusinessSettings | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  // "setup": the table is missing (a new, empty Supabase project); "failed": anything else.
+  const [error, setError] = useState<'setup' | 'failed' | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let alive = true;
-    setError(false);
+    setError(null);
     (async () => {
       try {
         const { data, error: e } = await supabase
@@ -19,7 +20,7 @@ export function useBusinessSettings() {
           .limit(1)
           .maybeSingle();
         if (alive) {
-          setError(!!e);
+          setError(e ? (e.code === 'PGRST205' || e.code === '42P01' ? 'setup' : 'failed') : null);
           setSettings((data as BusinessSettings) ?? null);
         }
       } finally {

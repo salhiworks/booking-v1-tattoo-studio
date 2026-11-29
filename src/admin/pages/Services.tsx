@@ -310,6 +310,7 @@ function Modal({
         <button
           onClick={onClose}
           className="absolute top-4 right-4 h-9 w-9 rounded-full grid place-items-center border hairline hover:bg-bone-100"
+          aria-label="Close"
         >
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
             <path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>

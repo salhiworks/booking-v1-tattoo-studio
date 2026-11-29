@@ -25,12 +25,15 @@ type Props = {
   initialService?: Service | null;
   onConsumeInitial?: () => void;
   settings: BusinessSettings | null;
-  settingsError?: boolean;
+  settingsError?: 'setup' | 'failed' | null;
   onRetrySettings?: () => void;
 };
 
 const SETUP_TITLE = "Online booking isn't set up yet.";
 const SETUP_SQL = 'Site owner: run the Full Setup SQL from the guide in the Supabase SQL Editor.';
+const UPDATE_TITLE = 'Online booking needs a database update.';
+const UPDATE_SQL =
+  'Site owner: this database was set up with an earlier version of the guide. Don\'t run the Full Setup SQL again — it can\'t update existing tables. See "Database setup is out of date" in the project README.';
 const SETUP_TIME_ZONE = 'Site owner: choose your business time zone in the dashboard Settings.';
 const LOAD_FAILED = "We couldn't load the available times. Please try again.";
 
@@ -65,12 +68,13 @@ export function Booking({
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const [loadError, setLoadError] = useState(false);
+  // "setup": a table is missing (a new, empty Supabase project); "failed": anything else.
+  const [loadError, setLoadError] = useState<'setup' | 'failed' | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
   // load shared data
   useEffect(() => {
-    setLoadError(false);
+    setLoadError(null);
     (async () => {
       const [s, h, b] = await Promise.all([
         supabase
@@ -81,9 +85,12 @@ export function Booking({
         supabase.from('business_hours').select('*').order('weekday'),
         supabase.from('blocked_dates').select('*'),
       ]);
-      if (import.meta.env.PROD && (s.error || h.error || b.error)) {
-        // Production never shows an empty or made-up catalog: offer "try again".
-        setLoadError(true);
+      const errors = [s.error, h.error, b.error];
+      if (import.meta.env.PROD && errors.some(Boolean)) {
+        // Production never shows an empty or made-up catalog: the setup message or "try again".
+        setLoadError(
+          errors.some((e) => e?.code === 'PGRST205' || e?.code === '42P01') ? 'setup' : 'failed'
+        );
         return;
       }
       setServices((s.data as Service[]) ?? []);
@@ -151,12 +158,11 @@ export function Booking({
   // Shown instead of the time slots when booking cannot work yet (no time slots in that state).
   const notice: BookingNotice | null =
     timeZone === null
-      ? {
-          title: SETUP_TITLE,
-          detail: settings?.time_zone === undefined ? SETUP_SQL : SETUP_TIME_ZONE,
-        }
+      ? settings?.time_zone === undefined
+        ? { title: UPDATE_TITLE, detail: UPDATE_SQL }
+        : { title: SETUP_TITLE, detail: SETUP_TIME_ZONE }
       : busyError === 'missing'
-      ? { title: SETUP_TITLE, detail: SETUP_SQL }
+      ? { title: UPDATE_TITLE, detail: UPDATE_SQL }
       : busyError === 'failed'
       ? { title: LOAD_FAILED, retry: true }
       : null;
@@ -181,7 +187,8 @@ export function Booking({
     [businessHours, blockedDates, timeZone]
   );
 
-  const loadFailed = loadError || (import.meta.env.PROD && !!settingsError);
+  const loadFailed = !!loadError || (import.meta.env.PROD && !!settingsError);
+  const setupMissing = loadError === 'setup' || (import.meta.env.PROD && settingsError === 'setup');
   const retryLoad = () => {
     if (loadError) setReloadKey((k) => k + 1);
     if (settingsError) onRetrySettings?.();
@@ -256,7 +263,13 @@ export function Booking({
               <Stepper step={step} />
 
               <div className="p-6 md:p-10">
-                {loadFailed && (
+                {setupMissing && (
+                  <div className="py-12 text-center">
+                    <p className="font-display text-xl text-ink-700">{SETUP_TITLE}</p>
+                    <p className="mt-2 text-sm text-ink-500">{SETUP_SQL}</p>
+                  </div>
+                )}
+                {loadFailed && !setupMissing && (
                   <div className="py-12 text-center">
                     <p className="font-display text-xl text-ink-700">{LOAD_FAILED}</p>
                     <button onClick={retryLoad} className="btn-secondary mt-6">
@@ -349,7 +362,7 @@ function Stepper({ step }: { step: Step }) {
     { n: 1, label: 'Service' },
     { n: 2, label: 'Date & time' },
     { n: 3, label: 'Your details' },
-    { n: 4, label: 'Confirmed' },
+    { n: 4, label: 'Requested' },
   ];
   return (
     <div className="border-b hairline bg-bone-100/40 px-6 md:px-10 py-5">
@@ -612,7 +625,7 @@ function StepDateTime({
       </div>
 
       {error && (
-        <div className="mt-6 rounded-lg border border-accent-rust/30 bg-accent-rust/5 px-4 py-3 text-sm text-accent-rust">
+        <div role="alert" className="mt-6 rounded-lg border border-accent-rust/30 bg-accent-rust/5 px-4 py-3 text-sm text-accent-rust">
           {error}
         </div>
       )}
@@ -659,8 +672,9 @@ function StepDetails({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
         <div className="sm:col-span-2">
-          <label className="label">Full name</label>
+          <label htmlFor="booking-name" className="label">Full name</label>
           <input
+            id="booking-name"
             className="input"
             value={form.full_name}
             onChange={(e) => setForm({ ...form, full_name: e.target.value })}
@@ -668,8 +682,9 @@ function StepDetails({
           />
         </div>
         <div>
-          <label className="label">Email</label>
+          <label htmlFor="booking-email" className="label">Email</label>
           <input
+            id="booking-email"
             className="input"
             type="email"
             value={form.email}
@@ -678,8 +693,9 @@ function StepDetails({
           />
         </div>
         <div>
-          <label className="label">Phone</label>
+          <label htmlFor="booking-phone" className="label">Phone</label>
           <input
+            id="booking-phone"
             className="input"
             type="tel"
             value={form.phone}
@@ -688,8 +704,9 @@ function StepDetails({
           />
         </div>
         <div className="sm:col-span-2">
-          <label className="label">Notes — design idea, references, placement</label>
+          <label htmlFor="booking-notes" className="label">Notes — design idea, references, placement</label>
           <textarea
+            id="booking-notes"
             className="input min-h-[120px] resize-y"
             value={form.notes}
             onChange={(e) => setForm({ ...form, notes: e.target.value })}
@@ -699,7 +716,7 @@ function StepDetails({
       </div>
 
       {submitError && (
-        <div className="mt-6 rounded-lg border border-accent-rust/30 bg-accent-rust/5 px-4 py-3 text-sm text-accent-rust">
+        <div role="alert" className="mt-6 rounded-lg border border-accent-rust/30 bg-accent-rust/5 px-4 py-3 text-sm text-accent-rust">
           {submitError}
         </div>
       )}
@@ -713,7 +730,7 @@ function StepDetails({
           disabled={!canSubmit || submitting}
           className="btn-primary disabled:opacity-40 disabled:hover:translate-y-0"
         >
-          {submitting ? 'Reserving…' : 'Confirm request'}
+          {submitting ? 'Sending…' : 'Send request'}
         </button>
       </div>
     </div>
@@ -741,7 +758,7 @@ function Success({
         <Check />
       </div>
       <h3 className="display-md mt-6">Appointment request received.</h3>
-      <p className="text-ink-500 mt-2 text-sm max-w-md mx-auto">
+      <p role="status" className="text-ink-500 mt-2 text-sm max-w-md mx-auto">
         Thank you, {form.full_name.split(' ')[0]}. We'll confirm by email within one
         business day. Please look out for a message from
         {studioEmail ? ` ${studioEmail}` : ' our studio'}.
