@@ -106,6 +106,7 @@ export default function HoursPage() {
                 <p className="w-32 font-display text-lg">{WEEKDAYS[r.weekday]}</p>
                 <div className="flex items-center gap-2">
                   <Toggle
+                    label={`Open on ${WEEKDAYS[r.weekday]}`}
                     checked={r.is_open}
                     onChange={(v) => patch(r.weekday, { is_open: v })}
                   />
@@ -115,12 +116,14 @@ export default function HoursPage() {
                 </div>
                 <div className="flex items-center gap-2 flex-1">
                   <TimeField
+                    label={`${WEEKDAYS[r.weekday]} opening time`}
                     value={r.start_time}
                     onChange={(v) => patch(r.weekday, { start_time: v })}
                     disabled={!r.is_open}
                   />
                   <span className="text-ink-300">—</span>
                   <TimeField
+                    label={`${WEEKDAYS[r.weekday]} closing time`}
                     value={r.end_time}
                     onChange={(v) => patch(r.weekday, { end_time: v })}
                     disabled={!r.is_open}
@@ -143,10 +146,12 @@ export default function HoursPage() {
 }
 
 function TimeField({
+  label,
   value,
   onChange,
   disabled,
 }: {
+  label: string;
   value: string;
   onChange: (v: string) => void;
   disabled?: boolean;
@@ -156,6 +161,7 @@ function TimeField({
   return (
     <input
       type="time"
+      aria-label={label}
       value={hhmm}
       disabled={disabled}
       onChange={(e) => onChange(`${e.target.value}:00`)}
@@ -165,15 +171,20 @@ function TimeField({
 }
 
 function Toggle({
+  label,
   checked,
   onChange,
 }: {
+  label: string;
   checked: boolean;
   onChange: (v: boolean) => void;
 }) {
   return (
     <button
       type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
       onClick={() => onChange(!checked)}
       className="inline-flex items-center"
     >

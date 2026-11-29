@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import type { BusinessSettings } from '../../lib/types';
 import { DEFAULT_TIME_ZONE, timeZoneOptions } from '../../lib/businessTime';
@@ -43,6 +43,7 @@ export default function SettingsPage() {
   // The time zone stored in the settings row (the reminder follows the saved value, not the select).
   const [savedTimeZone, setSavedTimeZone] = useState<string>(DEFAULT_TIME_ZONE);
   const [tzReminderDismissed, setTzReminderDismissed] = useState(readTzReminderDismissed);
+  const fieldId = useId();
 
   const dismissTzReminder = () => {
     setTzReminderDismissed(true);
@@ -139,8 +140,9 @@ export default function SettingsPage() {
             <p className="font-display text-lg">Studio profile</p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div className="md:col-span-2">
-                <label className="label">Studio name</label>
+                <label htmlFor={`${fieldId}-name`} className="label">Studio name</label>
                 <input
+                  id={`${fieldId}-name`}
                   className="input"
                   value={draft.business_name}
                   onChange={(e) =>
@@ -150,8 +152,9 @@ export default function SettingsPage() {
                 />
               </div>
               <div>
-                <label className="label">Studio email</label>
+                <label htmlFor={`${fieldId}-email`} className="label">Studio email</label>
                 <input
+                  id={`${fieldId}-email`}
                   className="input"
                   type="email"
                   value={draft.business_email}
@@ -162,8 +165,9 @@ export default function SettingsPage() {
                 />
               </div>
               <div>
-                <label className="label">Studio phone</label>
+                <label htmlFor={`${fieldId}-phone`} className="label">Studio phone</label>
                 <input
+                  id={`${fieldId}-phone`}
                   className="input"
                   value={draft.business_phone}
                   onChange={(e) =>
@@ -173,8 +177,9 @@ export default function SettingsPage() {
                 />
               </div>
               <div className="md:col-span-2">
-                <label className="label">Studio address</label>
+                <label htmlFor={`${fieldId}-address`} className="label">Studio address</label>
                 <input
+                  id={`${fieldId}-address`}
                   className="input"
                   value={draft.business_address}
                   onChange={(e) =>
@@ -190,8 +195,9 @@ export default function SettingsPage() {
             <p className="font-display text-lg">Booking rules</p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div>
-                <label className="label">Slot interval (minutes)</label>
+                <label htmlFor={`${fieldId}-interval`} className="label">Slot interval (minutes)</label>
                 <input
+                  id={`${fieldId}-interval`}
                   className="input"
                   type="number"
                   min={5}
@@ -209,8 +215,9 @@ export default function SettingsPage() {
                 </p>
               </div>
               <div>
-                <label className="label">Booking notice (hours)</label>
+                <label htmlFor={`${fieldId}-notice`} className="label">Booking notice (hours)</label>
                 <input
+                  id={`${fieldId}-notice`}
                   className="input"
                   type="number"
                   min={0}
@@ -228,8 +235,9 @@ export default function SettingsPage() {
                 </p>
               </div>
               <div>
-                <label className="label">Time Zone</label>
+                <label htmlFor={`${fieldId}-timezone`} className="label">Time Zone</label>
                 <select
+                  id={`${fieldId}-timezone`}
                   className="input"
                   value={draft.time_zone}
                   onChange={(e) => setDraft({ ...draft, time_zone: e.target.value })}
@@ -260,14 +268,16 @@ export default function SettingsPage() {
             </div>
           </div>
 
-          {error && <p className="text-sm text-accent-rust">{error}</p>}
+          {error && <p role="alert" className="text-sm text-accent-rust">{error}</p>}
 
           <div className="flex items-center justify-end gap-3">
-            {saved && (
-              <span className="text-[12px] text-ink-500 uppercase tracking-widest-2">
-                Saved
-              </span>
-            )}
+            <span role="status">
+              {saved && (
+                <span className="text-[12px] text-ink-500 uppercase tracking-widest-2">
+                  Saved
+                </span>
+              )}
+            </span>
             <button
               onClick={save}
               disabled={saving}

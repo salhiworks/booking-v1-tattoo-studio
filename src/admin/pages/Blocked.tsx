@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import type { BlockedDate } from '../../lib/types';
 import { safeFormat } from '../../lib/format';
@@ -12,6 +12,7 @@ export default function BlockedPage() {
   const [reason, setReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const fieldId = useId();
 
   async function load() {
     setLoading(true);
@@ -71,8 +72,9 @@ export default function BlockedPage() {
       <div className="card p-6">
         <div className="grid grid-cols-1 md:grid-cols-[180px_1fr_auto] gap-3 items-end">
           <div>
-            <label className="label">Date</label>
+            <label htmlFor={`${fieldId}-date`} className="label">Date</label>
             <input
+              id={`${fieldId}-date`}
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
@@ -80,8 +82,9 @@ export default function BlockedPage() {
             />
           </div>
           <div>
-            <label className="label">Reason (optional)</label>
+            <label htmlFor={`${fieldId}-reason`} className="label">Reason (optional)</label>
             <input
+              id={`${fieldId}-reason`}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="Studio closed for travel"

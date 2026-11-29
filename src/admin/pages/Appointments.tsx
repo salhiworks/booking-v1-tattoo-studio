@@ -151,7 +151,11 @@ export default function Appointments() {
                       <StatusBadge status={a.status} />
                     </td>
                     <td className="px-6 py-4 text-right">
-                      <StatusMenu value={a.status} onChange={(s) => setStatus(a.id, s)} />
+                      <StatusMenu
+                        label={`Status for ${a.full_name}`}
+                        value={a.status}
+                        onChange={(s) => setStatus(a.id, s)}
+                      />
                     </td>
                   </tr>
                 ))}
@@ -213,14 +217,17 @@ function StatusBadge({ status }: { status: AppointmentStatus }) {
 }
 
 function StatusMenu({
+  label,
   value,
   onChange,
 }: {
+  label: string;
   value: AppointmentStatus;
   onChange: (s: AppointmentStatus) => void;
 }) {
   return (
     <select
+      aria-label={label}
       value={value}
       onChange={(e) => onChange(e.target.value as AppointmentStatus)}
       className="rounded-full border border-ink-900/10 bg-white px-3 py-1.5 text-[12px] hover:border-ink-900/40 focus:outline-none focus:border-ink-900/40"

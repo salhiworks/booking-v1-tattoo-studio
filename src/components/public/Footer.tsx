@@ -1,5 +1,38 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { BusinessSettings } from '../../lib/types';
+
+// Social profiles: add your profile URL to show its icon. Entries without a URL stay hidden.
+const SOCIAL_LINKS: { label: string; href: string; icon: ReactNode }[] = [
+  {
+    label: 'Instagram',
+    href: '',
+    icon: (
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+        <path d="M3 8a5 5 0 015-5h8a5 5 0 015 5v8a5 5 0 01-5 5H8a5 5 0 01-5-5V8z" stroke="currentColor" strokeWidth="1.5"/>
+        <circle cx="12" cy="12" r="3.5" stroke="currentColor" strokeWidth="1.5"/>
+        <circle cx="17.5" cy="6.5" r="1" fill="currentColor"/>
+      </svg>
+    ),
+  },
+  {
+    label: 'TikTok',
+    href: '',
+    icon: (
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+        <path d="M14 4v9a4 4 0 11-4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+        <path d="M14 4c0 3 2.5 5 5 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+      </svg>
+    ),
+  },
+];
+
+const EMAIL_ICON = (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+    <path d="M3 7h18v10H3z" stroke="currentColor" strokeWidth="1.5"/>
+    <path d="M3 8l9 6 9-6" stroke="currentColor" strokeWidth="1.5"/>
+  </svg>
+);
 
 type Props = {
   settings: BusinessSettings | null;
@@ -8,6 +41,14 @@ type Props = {
 export function Footer({ settings }: Props) {
   const studio = settings?.business_name || 'Ink Atelier';
   const year = new Date().getFullYear();
+  const iconLinks = [
+    ...SOCIAL_LINKS,
+    {
+      label: 'Email',
+      href: settings?.business_email ? `mailto:${settings.business_email}` : '',
+      icon: EMAIL_ICON,
+    },
+  ].filter((link) => link.href);
 
   return (
     <footer id="footer" className="relative bg-ink-950 text-bone-50">
@@ -25,27 +66,20 @@ export function Footer({ settings }: Props) {
               A small custom tattoo studio focused on fine line, illustrative,
               and considered blackwork. By appointment only.
             </p>
-            <div className="mt-8 flex items-center gap-3">
-              <a className="h-9 w-9 rounded-full grid place-items-center border border-bone-50/15 hover:bg-bone-50/10 transition" href="#" aria-label="Instagram">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                  <path d="M3 8a5 5 0 015-5h8a5 5 0 015 5v8a5 5 0 01-5 5H8a5 5 0 01-5-5V8z" stroke="currentColor" strokeWidth="1.5"/>
-                  <circle cx="12" cy="12" r="3.5" stroke="currentColor" strokeWidth="1.5"/>
-                  <circle cx="17.5" cy="6.5" r="1" fill="currentColor"/>
-                </svg>
-              </a>
-              <a className="h-9 w-9 rounded-full grid place-items-center border border-bone-50/15 hover:bg-bone-50/10 transition" href="#" aria-label="TikTok">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                  <path d="M14 4v9a4 4 0 11-4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-                  <path d="M14 4c0 3 2.5 5 5 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-                </svg>
-              </a>
-              <a className="h-9 w-9 rounded-full grid place-items-center border border-bone-50/15 hover:bg-bone-50/10 transition" href="#" aria-label="Email">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                  <path d="M3 7h18v10H3z" stroke="currentColor" strokeWidth="1.5"/>
-                  <path d="M3 8l9 6 9-6" stroke="currentColor" strokeWidth="1.5"/>
-                </svg>
-              </a>
-            </div>
+            {iconLinks.length > 0 && (
+              <div className="mt-8 flex items-center gap-3">
+                {iconLinks.map(({ label, href, icon }) => (
+                  <a
+                    key={label}
+                    className="h-9 w-9 rounded-full grid place-items-center border border-bone-50/15 hover:bg-bone-50/10 transition"
+                    href={href}
+                    aria-label={label}
+                  >
+                    {icon}
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="col-span-6 md:col-span-3">
