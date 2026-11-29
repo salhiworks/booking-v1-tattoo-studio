@@ -253,7 +253,7 @@ export function Booking({
           </div>
           <p className="text-ink-500 max-w-sm text-sm leading-relaxed">
             Choose a service, find a time that works, and share a few details.
-            We'll confirm by email within one business day.
+            We'll confirm by email.
           </p>
         </div>
 
@@ -667,7 +667,7 @@ function StepDetails({
     <div className="animate-fade-in">
       <h3 className="display-md mb-1">Your details</h3>
       <p className="text-ink-500 text-sm mb-8">
-        We'll send confirmation and aftercare information to your email.
+        We'll use these to confirm your request.
       </p>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
@@ -730,7 +730,7 @@ function StepDetails({
           disabled={!canSubmit || submitting}
           className="btn-primary disabled:opacity-40 disabled:hover:translate-y-0"
         >
-          {submitting ? 'Sending…' : 'Send request'}
+          {submitting ? 'Sending request…' : 'Send request'}
         </button>
       </div>
     </div>
@@ -759,8 +759,8 @@ function Success({
       </div>
       <h3 className="display-md mt-6">Appointment request received.</h3>
       <p role="status" className="text-ink-500 mt-2 text-sm max-w-md mx-auto">
-        Thank you, {form.full_name.split(' ')[0]}. We'll confirm by email within one
-        business day. Please look out for a message from
+        Thank you, {form.full_name.split(' ')[0]}. We'll confirm by email. Please look
+        out for a message from
         {studioEmail ? ` ${studioEmail}` : ' our studio'}.
       </p>
 
