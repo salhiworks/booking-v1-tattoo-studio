@@ -3,11 +3,11 @@ export const IMAGES = {
   heroAccent:
     'https://images.unsplash.com/photo-1542856391-010fb87dcfed?auto=format&fit=crop&w=1200&q=80',
   studioInterior:
-    'https://images.unsplash.com/photo-1568515387631-8b04580ea3f4?auto=format&fit=crop&w=1600&q=80',
+    'https://images.unsplash.com/photo-1608666599953-b951163495f4?auto=format&fit=crop&w=1600&q=80',
   artistSketching:
     'https://images.unsplash.com/photo-1611501275019-9b5cda994e8d?auto=format&fit=crop&w=1400&q=80',
   workstation:
-    'https://images.unsplash.com/photo-1607008829749-c0f284a49841?auto=format&fit=crop&w=1400&q=80',
+    'https://images.unsplash.com/photo-1595747644932-abb68f85f419?auto=format&fit=crop&w=1400&q=80',
   flashSheets:
     'https://images.unsplash.com/photo-1564859228273-274232fdb516?auto=format&fit=crop&w=1400&q=80',
   consultation:

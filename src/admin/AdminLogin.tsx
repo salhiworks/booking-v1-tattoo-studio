@@ -35,7 +35,7 @@ export default function AdminLogin() {
     <div className="min-h-screen grid grid-cols-1 lg:grid-cols-2 bg-bone-50">
       <div className="relative hidden lg:block bg-ink-950 overflow-hidden">
         <img
-          src="https://images.unsplash.com/photo-1568515387631-8b04580ea3f4?auto=format&fit=crop&w=1400&q=80"
+          src="https://images.unsplash.com/photo-1608666599953-b951163495f4?auto=format&fit=crop&w=1400&q=80"
           alt="Studio interior"
           className="absolute inset-0 h-full w-full object-cover opacity-50"
         />

@@ -14,7 +14,7 @@ export function About() {
                 <div className="col-span-4 row-span-2 relative overflow-hidden rounded-2xl border border-bone-50/10">
                   <img
                     src={IMAGES.studioInterior}
-                    alt="Inside the studio — clean workstation and considered lighting"
+                    alt="Inside the studio — artists at work beneath walls of framed flash"
                     className="h-full w-full object-cover aspect-[4/5]"
                   />
                 </div>
@@ -42,7 +42,7 @@ export function About() {
                 <div className="col-span-3 relative overflow-hidden rounded-2xl border border-bone-50/10">
                   <img
                     src={IMAGES.workstation}
-                    alt="Clean tattoo workstation with prepared tools"
+                    alt="A tattoo artist preparing at his workstation"
                     className="h-full w-full object-cover aspect-[4/3]"
                   />
                 </div>
