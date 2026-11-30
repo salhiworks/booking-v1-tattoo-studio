@@ -18,7 +18,7 @@ export function Hero({ settings }: Props) {
       <div className="absolute inset-0">
         <img
           src={IMAGES.hero}
-          alt="Modern tattoo studio with dim editorial lighting and an artist sketching at the workstation"
+          alt="Tattoo artist working on a client in a dimly lit studio"
           className="h-full w-full object-cover opacity-60 animate-slow-zoom"
           loading="eager"
         />

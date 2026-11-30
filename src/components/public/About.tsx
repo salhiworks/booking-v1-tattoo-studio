@@ -21,14 +21,14 @@ export function About() {
                 <div className="col-span-2 relative overflow-hidden rounded-2xl border border-bone-50/10">
                   <img
                     src={IMAGES.inkTools}
-                    alt="Tattoo machine, ink, and tools laid out neatly"
+                    alt="A tattoo machine on a pastel background"
                     className="h-full w-full object-cover aspect-square"
                   />
                 </div>
                 <div className="col-span-2 relative overflow-hidden rounded-2xl border border-bone-50/10">
                   <img
                     src={IMAGES.sketchbook}
-                    alt="Artist sketchbook with custom tattoo designs"
+                    alt="A tattooed artist drawing a custom design on paper"
                     className="h-full w-full object-cover aspect-square"
                   />
                 </div>
