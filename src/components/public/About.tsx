@@ -65,7 +65,7 @@ export function About() {
 
             <div className="mt-10 grid grid-cols-2 gap-6 max-w-md">
               <Pillar number="01" label="Custom drawn" body="Original artwork only — no flash repeats." />
-              <Pillar number="02" label="Single-use" body="Hospital-grade hygiene and disposables." />
+              <Pillar number="02" label="Single-use" body="Single-use needles and disposables." />
               <Pillar number="03" label="Private studio" body="One client per session, no walk-ins." />
               <Pillar number="04" label="Aftercare" body="A thorough plan in hand before you leave." />
             </div>

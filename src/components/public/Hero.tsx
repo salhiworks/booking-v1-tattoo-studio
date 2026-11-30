@@ -33,7 +33,7 @@ export function Hero({ settings }: Props) {
             <div className="inline-flex items-center gap-3 mb-8">
               <span className="h-px w-10 bg-accent-gold/60" />
               <span className="text-[11px] tracking-widest-3 uppercase text-bone-100/70">
-                Custom Tattoo Studio · Est. 2014
+                Custom Tattoo Studio · By appointment
               </span>
             </div>
 
