@@ -81,7 +81,7 @@ export function Hero({ settings }: Props) {
               <div className="relative overflow-hidden rounded-2xl border border-bone-50/10 shadow-lift">
                 <img
                   src={IMAGES.artistSketching}
-                  alt="Tattoo artist sketching a custom design on paper"
+                  alt="A heavily tattooed arm and shoulder in warm, low light"
                   className="aspect-[3/4] w-full object-cover"
                 />
                 <div className="absolute bottom-0 inset-x-0 p-5 bg-gradient-to-t from-ink-950 to-transparent">
